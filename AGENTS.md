@@ -12,8 +12,13 @@ Läs den här filen innan arbete påbörjas i en ny kodsession. Reglerna gäller
 - Appuppdateraren ska **jämföra programfilernas innehåll**, aldrig avgöra om installation behövs utifrån versionsnummer eller releaseetikett. Hämta endast från uppdateringsbranchen, med arkiv bundet till en verifierad commit. Ingen fallback till `main`, standardbranch eller `releases/latest`. `Latest` speglar branchen och hjälper äldre uppdaterare att migrera. Appen får inte skriva över Git-arbetskopior.
 - **Produktkrav för automatisk uppdatering:** Kontrollera dagligen kl. 00:00 lokal tid när Ledgebord körs. Installera bara om filjämförelsen visar skillnader och övriga säkerhetsvillkor är uppfyllda. Vid pågående arbete eller blockerad installation ska uppdateringen vänta tills det är säkert. Detta är ett krav, inte en bekräftelse på att schemat är implementerat.
 - Uppdateringar får inte störa pågående arbete. Förbered återställning före filändringar. Radera endast den aktuella uppdateringsbackupen efter bekräftad lyckad start. Behåll backupen vid fel eller utebliven bekräftelse och lämna användarens vanliga backuper orörda.
-- Behåll två separata loggar: dagens kompletta driftlogg i `loggar/todo_app.log` och samlad felsökning i `loggar/fel.log`. Arkivera gårdagens driftlogg när dagen byts och rensa daterade arkiv efter sju dagar. Rensningen får inte ändra dagens driftlogg eller öppna fel.
-- Felloggen ska behålla alla aktiva fel över omstarter. Ta bort en post från den aktiva listan när felet verifierats som åtgärdat eller användaren uttryckligen markerar det som löst. Enbart tiden som gått är inte bevis för en åtgärd. Vanlig logghistorik behöver inte skrivas om när en felpost löses.
+- Efter varje installerad appuppdatering, manuell eller automatisk, ska Ledgebord startas om och starta igen automatiskt, utan terminal eller extra klick. Starta inte om för enbart en kontroll, oförändrade filer eller misslyckad installation. Om omstarten misslyckas ska felet rapporteras och backupen behållas; undvik omstartsloopar.
+
+## Dagligt loggsystem
+
+- Målet är exakt tre ordinarie loggfiler för innevarande dag, varav `loggar/todo_app.log` är komplett driftlogg, samt en separat samlad `loggar/fel.log` för aktiva fel. Fördelningen av de två övriga dagsloggarna behöver specificeras före implementation. Det är ett produktkrav, inte en beskrivning av dagens filuppsättning.
+- Visa bara dagens ordinarie loggar. Arkivera tidigare dagars ordinarie loggar vid dagsbyte eller nästa start och radera daterade arkiv efter sju dagar. Rensningen får inte ändra dagens loggar eller öppna fel.
+- Felloggen ska behålla alla aktiva fel över omstarter och ta bort dem automatiskt från den aktiva listan när en verifierad återhämtning visar att just det felet är löst. Användaren ska också kunna markera ett åtgärdat fel som löst. Enbart tiden som gått eller en omstart räknas inte som återhämtning. Vanlig logghistorik behöver inte skrivas om när en felpost löses.
 
 ## Kompatibilitet och verifiering
 
