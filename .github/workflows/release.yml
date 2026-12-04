@@ -55,7 +55,7 @@ jobs:
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --target "$head" --draft \
               --title "Ledgebord ${head:0:12}" \
-              --notes "Komplett paket med alla versionshanterade filer och SHA-256-kontrollsumma. Branch: $UPDATE_BRANCH. Commit: $head."
+              --notes "Komplett ZIP-paket och SHA-256."
           fi
           if ! tagged=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null); then tagged=""; fi
           if [[ -n "$tagged" && "$tagged" != "$head" ]]; then

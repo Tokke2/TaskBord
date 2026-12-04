@@ -20,7 +20,6 @@ class SplashConfig:
     """Konfiguration för splash-screen."""
     title: str = APP_NAME
     version: str = APP_VERSION_DISPLAY
-    author: str = "Rickard Längkvist"
     min_duration_sec: float = Timeouts.SPLASH_MIN_DURATION
     background_color: str = "#1e1e2e"
     text_color: str = "#f0f0fa"
@@ -84,13 +83,6 @@ def show_splash(config: Optional[SplashConfig] = None) -> None:
             f"color: {config.text_color}; font-size: 12px; font-style: italic;"
         )
         layout.addWidget(loading)
-
-        # Author
-        author = QLabel(f"© {config.author}")
-        author.setStyleSheet(
-            f"color: {config.text_color}; font-size: 11px; opacity: 0.7;"
-        )
-        layout.addWidget(author)
 
         layout.addStretch()
 

@@ -4,7 +4,6 @@
   "short_name": "Ledgebord",
   "version": "1.2.0",
   "description": "Skickar valt mail till Ledgebord och skapar en uppgift (sparas i JSON). Fungerar med Ledgebords e-postbrygga på localhost.",
-  "author": "Rickard Längkvist",
   "homepage_url": "https://github.com/Tokke2/TaskBord",
   "browser_specific_settings": {
     "gecko": {

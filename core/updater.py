@@ -183,7 +183,7 @@ def _safe_rel(name: str) -> Optional[str]:
     parts = [p for p in name.split("/") if p not in ("", ".")]
     if not parts:
         return None
-    if any(p == ".." or ":" in p for p in parts):
+    if any(p.endswith((".", " ")) or ":" in p for p in parts):
         raise UpdateError(f"Osäker sökväg i releasen: {name!r} — avbryter.")
     return "/".join(parts)
 

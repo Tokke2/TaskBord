@@ -44,7 +44,6 @@
 - [🌙 Tysta timmar och påminnelseljud](#-tysta-timmar-och-påminnelseljud)
 - [👋 Välkomstguide (första start)](#-välkomstguide-första-start)
 - [🎨 Teman och utseende (+ ♿ tillgänglighet)](#-teman-och-utseende--tillgänglighet)
-- [💖 Stöd projektet](#-stöd-projektet)
 - [📄 Licens](#-licens)
 
 ## 🚀 Installation (Windows)
@@ -818,23 +817,6 @@ Temat följer fortfarande ljust/mörkt/auto/Följ Windows — färgtemat läggs 
 * **Tydlig fokusring:** allt som har tangentbordsfokus får en 2–3 px ring (gul på mörkt, mörkblå på ljust). **Tab / Skift+Tab** flyttar mellan knappar och fält — även fönstrets ✕, – och uppdateringsknappar.
 * **Skärmläsare:** varje knapp och fält har ett namn, och varje uppgiftskort läses som en mening (”Uppgift: Ring Anna. Hög prioritet. Förfaller 2026-11-20. Ej klar. Taggar: jobb.”).
 * **Tangentbord överallt:** pilar/Space/E/P/1–3/Delete i listan, **Ctrl + 1–4** byter flik, **Meny-tangenten eller Skift + F10** öppnar menyn för den markerade uppgiften. F1 listar allt.
-
-## 💖 Stöd projektet
-
-Ledgebord är gratis och utan reklam. Donationer är helt frivilliga och går till utveckling och underhåll. Appen fungerar exakt lika bra utan donation.
-
-Allt görs i appen — det finns ingen egen donationssida. Öppna den egna dialogrutan **💖 Stöd Ledgebord…** direkt under
-hjälpen (**⌨️ Tangentöversikt**) i högerklicksmenyn och i tray-menyn, eller med knappen längst ner i F1-hjälpen.
-Dialogen har en kort text om varför, belopp-genvägar (25/50/100/200 kr) och eget belopp (1–99 999 kr), och tre kort:
-**Swish** har en QR-kod enligt Swishs officiella format (numret visas aldrig som text — skanna med Swish-appen; koden ritas om
-när du ändrar belopp). **PayPal** (med valt belopp) och **Ko-fi** (valfritt belopp, engångs eller månadsvis) är bara knappar — de
-har ingen QR-kod. Knapparna öppnar betaltjänsten i webbläsaren.
-**Mottagarna är låsta:** de står bara inbyggda i koden (`core/donate_info.py`), finns ingen inställning eller datafil
-för dem, och en kontrollsumma kontrolleras varje gång dialogen öppnas — är filen ändrad stängs betalknapparna av och
-dialogen varnar. Uppdateringen från releasen lägger tillbaka originalfilen. (Ledgebord är öppen källkod, så den som
-själv ändrar koden kan förstås göra en egen version — låset skyddar mot oavsiktliga och tysta ändringar.)
-QR-koden ritas lokalt med paketet `segno` (ingen tjänst på nätet anlitas). Ägaren ändrar mottagare i `core/donate_info.py`
-och kör filen för att få en ny kontrollsumma.
 
 ## 📄 Licens
 

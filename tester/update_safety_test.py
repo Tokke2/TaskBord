@@ -33,3 +33,20 @@ class UpdateSafetyTest(unittest.TestCase):
         with self.assertRaises(updater.UpdateError):
             updater.apply_update(self.app, self.info)
         self.assertEqual(self.main.read_bytes(), b"old")
+
+    def test_windows_alias_to_protected_path_is_rejected(self):
+        for name in ('data./active.json', 'js /settings.json'):
+            with self.subTest(name=name), self.assertRaises(updater.UpdateError):
+                updater.apply_update(self.app, updater.UpdateInfo(
+                    files={name: b'unexpected'}, changed=[name]))
+        self.assertEqual(self.main.read_bytes(), b'old')
+
+    def test_successful_update_preserves_local_tasks_and_settings(self):
+        paths = [self.app / 'data' / 'active.json', self.app / 'js' / 'settings.json']
+        for path in paths:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'local content')
+        updater.apply_update(self.app, self.info)
+        self.assertEqual(self.main.read_bytes(), b'new')
+        for path in paths:
+            self.assertEqual(path.read_bytes(), b'local content')
