@@ -4,6 +4,8 @@ on:
   push:
     branches: [arena/5502c203-taskbord]
   workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
 
 permissions:
   contents: write
@@ -17,6 +19,24 @@ jobs:
     if: github.ref == 'refs/heads/arena/5502c203-taskbord'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Package and verify all tracked files
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip="Ledgebord-${GITHUB_SHA}.zip"
+          git archive --format=zip --prefix=Ledgebord/ HEAD > "$zip"
+          python - "$zip" <<'PYTHON'
+          import subprocess, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              assert archive.testzip() is None, 'ZIP integrity check failed'
+              expected = set(subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')) - {''}
+              actual = {entry.filename.removeprefix('Ledgebord/') for entry in archive.infolist() if not entry.is_dir()}
+              assert actual == expected, (expected - actual, actual - expected)
+          PYTHON
+          sha256sum "$zip" > "$zip.sha256"
       - name: Publish current branch commit as Latest
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,12 +51,28 @@ jobs:
             exit 0
           fi
           tag="build-$head"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            tagged=$(gh api "repos/$GH_REPO/commits/$tag" --jq '.sha')
-            [[ "$tagged" == "$head" ]]
-            gh release edit "$tag" --latest --draft=false --prerelease=false
-          else
-            gh release create "$tag" --target "$head" --latest \
+          zip="Ledgebord-${head}.zip"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$head" --draft \
               --title "Ledgebord ${head:0:12}" \
-              --notes "Automatisk release från $UPDATE_BRANCH (commit $head). Appuppdateraren jämför filinnehåll."
+              --notes "Komplett paket med alla versionshanterade filer och SHA-256-kontrollsumma. Branch: $UPDATE_BRANCH. Commit: $head."
           fi
+          tagged=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null || true)
+          if [[ -n "$tagged" && "$tagged" != "$head" ]]; then
+            echo 'Existing tag does not match the expected commit.' >&2
+            exit 1
+          fi
+          # Reconcile missing or damaged assets without replacing correct files.
+          api_url=$(gh release view "$tag" --json apiUrl --jq .apiUrl)
+          for file in "$zip" "$zip.sha256"; do
+            digest=$(sha256sum "$file" | cut -d ' ' -f 1)
+            remote=$(gh api "${api_url#https://api.github.com/}/assets" --jq ".[] | select(.name == \"$file\") | .digest")
+            if [[ "$remote" != "sha256:$digest" ]]; then
+              gh release upload "$tag" "$file" --clobber
+              remote=$(gh api "${api_url#https://api.github.com/}/assets" --jq ".[] | select(.name == \"$file\") | .digest")
+              [[ "$remote" == "sha256:$digest" ]]
+            fi
+          done
+          current=$(gh api "repos/$GH_REPO/branches/${UPDATE_BRANCH//\//%2F}" --jq '.commit.sha')
+          [[ "$current" == "$head" ]] || exit 0
+          gh release edit "$tag" --target "$head" --latest --draft=false --prerelease=false
