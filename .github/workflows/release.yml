@@ -76,3 +76,18 @@ jobs:
           current=$(gh api "repos/$GH_REPO/branches/${UPDATE_BRANCH//\//%2F}" --jq '.commit.sha')
           [[ "$current" == "$head" ]] || exit 0
           gh release edit "$tag" --target "$head" --latest --draft=false --prerelease=false
+          # Do not prune until GitHub confirms the newly verified package is Latest.
+          [[ $(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name') == "$tag" ]]
+          old_ids=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -r --arg keep "$tag" '
+            .[] | select(.tag_name != $keep and .author.login == "github-actions[bot]")
+            | select(.tag_name | test("^build-[0-9a-f]{40}$"))
+            | select(.draft or (.prerelease | not))
+            | .tag_name[6:] as $sha
+            | select(all(.assets[]; .name == "Ledgebord-\($sha).zip" or .name == "Ledgebord-\($sha).zip.sha256"))
+            | .id')
+          while IFS= read -r id; do
+            [[ -n "$id" ]] || continue
+            [[ $(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name') == "$tag" ]]
+            # Delete only the release record and its standard assets, never its tag.
+            gh api --method DELETE "repos/$GH_REPO/releases/$id"
+          done <<< "$old_ids"
