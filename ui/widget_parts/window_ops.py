@@ -88,6 +88,7 @@ class WindowOpsMixin:
             act_theme = menu.addAction("🎨 Teman och utseende…")
             act_welcome = menu.addAction("👋 Välkomstguide")
             # frivillig donation: egen dialog (ui/donate.py), direkt under hjälpen
+            act_donate = menu.addAction("💖 Stöd Ledgebord (Swish, PayPal, Ko-fi)…")
             act_hide = menu.addAction("🗕 Minimera till systemfältet")
             dock_menu = menu.addMenu("↔ Dölj i skärmkanten")
             dock_menu.setToolTip(
@@ -160,6 +161,8 @@ class WindowOpsMixin:
                 self.theme_dialog_requested.emit()
             elif chosen is act_welcome:
                 self._on_open_welcome()
+            elif chosen is act_donate:
+                self._on_open_donate()
         except Exception as e:
             logger.warning(
                 f"{LOG_PREFIX} contextMenuEvent misslyckades: "

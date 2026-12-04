@@ -305,6 +305,10 @@ class TrayMixin:
             _welcome_act = self._QAction("👋  Välkomstguide…", self._tray_menu)
             _welcome_act.triggered.connect(self._open_welcome_guide)
             self._tray_menu.addAction(_welcome_act)
+            donate_action = self._QAction("💖  Stöd Ledgebord (Swish, PayPal, Ko-fi)…", self._tray_menu)
+            donate_action.setToolTip("Frivillig donation (Swish-QR, PayPal, Ko-fi). Appen fungerar lika bra utan.")
+            donate_action.triggered.connect(self.show_donate)
+            self._tray_menu.addAction(donate_action)
 
             self._tray_menu.addSeparator()
 

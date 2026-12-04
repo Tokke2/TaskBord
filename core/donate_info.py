@@ -22,10 +22,9 @@ import re
 from typing import Final, Tuple
 from urllib.parse import quote
 
-# Publika byggen distribueras utan privata betalningsmottagare.
-PAYPAL_BAS: Final[str] = ""
-KOFI_URL: Final[str] = ""
-SWISH_NUMMER: Final[str] = ""
+PAYPAL_BAS: Final[str] = "https://paypal.me/Rickard3dPrint"
+KOFI_URL: Final[str] = "https://ko-fi.com/tokke2"
+SWISH_NUMMER: Final[str] = "0721817177"  # visas ALDRIG som text i appen — bara inbakat i QR-koden
 SWISH_MEDDELANDE: Final[str] = "Ledgebord"
 
 BELOPP_VAL: Final[Tuple[int, ...]] = (25, 50, 100, 200)
@@ -47,7 +46,7 @@ def las_hash() -> str:
 
 def las_ok() -> bool:
     """True om mottagarna är oförändrade sedan kontrollsumman skrevs."""
-    return bool(PAYPAL_BAS and KOFI_URL and swish_aktiv()) and las_hash() == _LAS_HASH
+    return las_hash() == _LAS_HASH
 
 
 def clamp_belopp(v) -> int:
