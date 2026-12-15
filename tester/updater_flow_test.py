@@ -38,7 +38,7 @@ trees = [ast.parse(p.read_text(encoding="utf-8")) for p in app_files(ROOT)]
 NAMES = {
     "_update_progress_cb", "_update_progress_close", "_update_progress_refresh", "_update_cancel_requested",
     "_refresh_update_action", "_update_action_text", "_check_for_updates", "_update_finish",
-    "_poll_update_check", "_finish_check", "_finish_apply", "_auto_update_check",
+    "_poll_update_check", "_finish_check", "_finish_apply", "_restart_after_update", "_auto_update_check",
     "_notify_update_available", "_on_tray_message_clicked", "_toggle_auto_update",
     "_update_failed_fp", "_begin_install", "_auto_install_blocker", "_update_busy_reason",
     "_auto_install_when_idle", "_toggle_auto_install",
@@ -286,7 +286,16 @@ check("uppgifter sparades före uppdatering", 1 in m.saved and "före uppdaterin
 check("filer installerade", (APP / "main.pyw").read_bytes() == b"print('v2')\n" and (APP / "core" / "y.py").exists())
 check("js/ orörd", (APP / "js" / "active.json").read_text() == "{}")
 check("fråga ställdes", any(d[0] == "ask" for d in m.dialogs))
-check("klart-dialog + omstart + avstängning", any(d[1] == "Uppdaterad" for d in m.dialogs) and m.shut == [1])
+check("omstart utan extra klick efter installation", m.shut == [1])
+pending = Stub()
+pending._update_busy_reason = lambda: "öppen dialog"
+FakeTimer.shots.clear()
+pending._restart_after_update(None, None, False)
+check("omstart väntar medan dialog är öppen", pending._update_restart_pending and not pending.shut)
+check("nytt omstartsförsök har schemalagts", len(FakeTimer.shots) == 1)
+pending._update_busy_reason = lambda: ""
+FakeTimer.shots.pop()[1]()
+check("omstart sker när dialog stängts", pending.shut == [1] and not pending._update_restart_pending)
 check("fönsterläget sparades före installation och före omstart", getattr(m, "flushed", []) == ["före uppdatering", "före omstart"])
 check("markering rensad efter installation", m._update_available is False)
 check("alla förloppsfönster stängda", all(not pd.vis for pd in m.pds))

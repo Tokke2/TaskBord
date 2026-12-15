@@ -142,13 +142,13 @@ class AutostartMixin:
         try:
             import winreg
             kp = r"Software\Microsoft\Windows\CurrentVersion\Run"
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, kp, 0, winreg.KEY_SET_VALUE) as k:
+            with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, kp, 0, winreg.KEY_SET_VALUE) as k:
                 winreg.SetValueEx(k, APP_NAME, 0, winreg.REG_SZ, cmd)
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, kp, 0, winreg.KEY_READ) as k:
                 v, _ = winreg.QueryValueEx(k, APP_NAME)
-                results["registry"] = bool(v)
-        except FileNotFoundError:
-            results["registry"] = True
+                results["registry"] = v == cmd
+            if results["registry"]:
+                return results
         except Exception as e:
             self._log.warning(f"{LOG_PREFIX} autostart registry: {e}")
             results["registry"] = False
@@ -167,12 +167,12 @@ class AutostartMixin:
         if not any(results.values()):
             try:
                 import subprocess as _sp
-                _sp.run(["schtasks", "/create", "/tn", "Ledgebord_Auto",
+                created = _sp.run(["schtasks", "/create", "/tn", "Ledgebord_Auto",
                          "/tr", cmd, "/sc", "onlogon", "/f"],
                         capture_output=True, timeout=15)
                 chk = _sp.run(["schtasks", "/query", "/tn", "Ledgebord_Auto"],
                               capture_output=True, timeout=10)
-                results["schtasks"] = chk.returncode == 0
+                results["schtasks"] = created.returncode == 0 and chk.returncode == 0
             except Exception:
                 results["schtasks"] = False
         return results

@@ -156,7 +156,7 @@ class UpdateMixin:
 
     def _on_update_button(self) -> None:
         """Knappen i titelraden: hittad uppdatering → bekräfta + installera direkt; annars sök ny version."""
-        if getattr(self, "_update_busy", False):
+        if getattr(self, "_update_busy", False) or getattr(self, "_update_restart_pending", False):
             return
         info = getattr(self, "_update_last_info", None)
         fresh = (time.monotonic() - getattr(self, "_update_last_info_ts", -1e9)) < self.UPDATE_INFO_FRESH_SEC
@@ -195,7 +195,7 @@ class UpdateMixin:
         Sök i bakgrunden (nätverk) och visa resultatet på GUI-tråden.
         silent=True (automatisk koll): inga fönster alls, bara tray-notis om det finns en ny version.
         """
-        if getattr(self, "_update_busy", False):
+        if getattr(self, "_update_busy", False) or getattr(self, "_update_restart_pending", False):
             if not silent:
                 self._update_dialog("info", "Sök ny version", "En uppdatering pågår redan.")
             return
@@ -397,7 +397,6 @@ class UpdateMixin:
             self._log.warning(f"{LOG_PREFIX} _flush_window_state ({why}): {e}")
 
     def _finish_apply(self, res: Tuple[str, Any]) -> None:
-        from core import updater
         kind, payload = res
         info = self._update_info
         silent = getattr(self, "_update_silent", False)
@@ -416,12 +415,26 @@ class UpdateMixin:
         self._log.info(
             f"{LOG_PREFIX} uppdaterad till {info.tag} ({info.commit[:7]}), backup {payload}"
         )
-        reason = self._update_busy_reason()
-        if reason:
-            self._log.info(f"{LOG_PREFIX} omstart uppskjuten: {reason}")
-            if not silent:
-                self._update_dialog("info", "Uppdaterad", "Starta om Ledgebord när du är klar. Uppdateringen är installerad.")
+        if info.requirements_changed:
+            self._update_dialog(
+                "info", "Uppdaterad",
+                "Uppdateringen är installerad. Kör " + install_script_name()
+                + " för att installera nya paket och starta om Ledgebord.",
+            )
             return
+        self._restart_after_update(info, payload, silent)
+
+    def _restart_after_update(self, info: Any, payload: Any, silent: bool) -> None:
+        from core import updater
+
+        reason = self._update_busy_reason()
+        if reason or getattr(self, "_update_busy", False):
+            if not getattr(self, "_update_restart_pending", False):
+                self._log.info(f"{LOG_PREFIX} omstart väntar: {reason or 'uppdateringsjobb'}")
+            self._update_restart_pending = True
+            self._QTimer.singleShot(5000, lambda: self._restart_after_update(info, payload, silent))
+            return
+        self._update_restart_pending = False
         if silent:
             # Tyst omstart: inga dialoger. Uppgifter och fönsterläge sparas, väktaren startar den nya
             # versionen (och återställer den gamla om den inte kommer igång inom 60 s).
@@ -434,24 +447,6 @@ class UpdateMixin:
             else:
                 self._log.warning(f"{LOG_PREFIX} tyst omstart misslyckades — ny version används vid nästa start")
             return
-        if info.requirements_changed:
-            self._update_dialog(
-                "info", "Uppdaterad",
-                "Uppdateringen är installerad.\n\nKör " + install_script_name() + " för att installera "
-                "nya paket och starta om Ledgebord.",
-            )
-            return
-        _addon_note = (
-            "\n\nThunderbird-tillägget har också ändrats — efter omstarten får du en "
-            "påminnelse med en knapp som öppnar mappen med den nya filen."
-            if "Ledgebord-Thunderbird.xpi" in info.changed else ""
-        )
-        self._update_dialog(
-            "info", "Uppdaterad",
-            f"{len(info.changed)} fil(er) uppdaterade"
-            + (f", {len(info.removed)} gammal(a) borttagna" if getattr(info, "removed", None) else "")
-            + ". Ledgebord startar om nu." + _addon_note,
-        )
         self._flush_window_state("före omstart")
         if updater.schedule_restart(SCRIPT_DIR, backup_root=payload):
             self.shutdown()
