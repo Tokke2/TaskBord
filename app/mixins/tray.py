@@ -764,6 +764,11 @@ class TrayMixin:
             errlog_action.triggered.connect(self._open_error_log)
             self._tray_menu.addAction(errlog_action)
 
+            copy_logs_action = self._QAction("📋  Kopiera alla aktiva loggar", self._tray_menu)
+            copy_logs_action.setToolTip("Kopierar hela texten i aktiva loggar till urklipp. Arkiv tas inte med.")
+            copy_logs_action.triggered.connect(self._copy_logs)
+            self._tray_menu.addAction(copy_logs_action)
+
             resolve_action = self._QAction(self._resolve_action_text(int(self._tray_open_err_n)), self._tray_menu)
             resolve_action.setToolTip(
                 "Felposter (FEL/KRASCH) ligger kvar i loggar\\fel.log tills de är åtgärdade.\n"

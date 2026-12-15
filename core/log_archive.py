@@ -189,3 +189,18 @@ def archive_day_logs(logs_dir, today: Optional[date] = None) -> Dict[str, int]:
 def archive_in_background(logs_dir, today: Optional[date] = None) -> None:
     """Zippa i en bakgrundstråd (stora loggar ska inte fördröja start eller gränssnittet)."""
     threading.Thread(target=archive_day_logs, args=(logs_dir, today), name="LogArchive", daemon=True).start()
+
+
+def clipboard_log_text(logs_dir: Path) -> str:
+    """Läs hela texten i aktiva .log-filer, inte arkiv eller länkade filer."""
+    sections = []
+    for path in sorted(Path(logs_dir).glob('*.log')):
+        if path.is_symlink() or not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding='utf-8-sig', errors='replace')
+        except FileNotFoundError:
+            continue  # loggen kan ha roterats mellan listning och läsning
+        if text:
+            sections.append(f'===== {path.name} =====\n{text}')
+    return '\n\n'.join(sections)

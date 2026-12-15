@@ -305,6 +305,22 @@ class DiagnosticsMixin:
         except Exception as e:
             self._log.error(f"{LOG_PREFIX} kunde inte öppna felloggen: {e}", exc_info=True)
 
+    def _copy_logs(self) -> None:
+        """Kopiera loggtext lokalt utan att markera några fel som lästa."""
+        try:
+            from core.log_archive import clipboard_log_text
+
+            text = clipboard_log_text(SCRIPT_DIR / "loggar")
+            if not text:
+                self._update_dialog("info", "Kopiera loggar", "Inga aktiva loggar innehåller text.")
+                return
+            self._app.clipboard().setText(text)
+            self._update_dialog("info", "Loggar kopierade",
+                                "Granska texten innan du delar den. Loggar kan innehålla privata uppgifter.")
+        except Exception as e:
+            self._log.error(f"{LOG_PREFIX} kunde inte kopiera loggar: {e}", exc_info=True)
+            self._update_dialog("warn", "Kopiera loggar", "Det gick inte att kopiera loggarna.")
+
     def _resolve_errors(self) -> None:
         """✅ Markera felen som åtgärdade: felposterna flyttas till loggar/arkiv/fel_atgardade.log och lämnar fel.log."""
         try:
